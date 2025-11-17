@@ -37,3 +37,39 @@ flowchart LR
 
     Browser -->|"加载地图SDK"| AmapAPI
 ```
+
+```plantuml
+@startuml
+title FleetSim 部署图
+
+node "开发者浏览器" as Browser {
+}
+
+node "Jenkins CI/CD Server" as Jenkins {
+}
+
+node "高德地图 API" as Amap
+node "腾讯地图 API" as Tencent
+
+node "Ubuntu Server (Docker Host)" as Server {
+    node "Nginx\n(静态资源 + 反向代理)" as Nginx
+
+    node "Backend Container" as BackendPod {
+        component "Gin Backend\n(GORM + 业务逻辑)" as Backend
+    }
+
+    node "DB Container" as DBPod {
+        database "MySQL 数据库" as DB
+    }
+}
+
+Browser --> Nginx : HTTP/HTTPS
+Nginx --> Backend : REST API / WS
+Backend --> DB : SQL
+
+Backend --> Amap : 路线规划 API
+Backend --> Tencent : 备用路线 API
+
+Jenkins --> Server : 镜像部署 / 启动容器
+@enduml
+```
