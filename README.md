@@ -1,58 +1,39 @@
-```mer
+```mermaid
 flowchart LR
-    %% =====================
-    %% 外部服务
-    %% =====================
-    AmapAPI[高德地图 API<br/>Route Planning Service]
-    TencentAPI[腾讯地图 API<br/>Route Planning Service]
 
-    %% =====================
-    %% CI/CD 工具节点
-    %% =====================
-    Jenkins[Jenkins Server<br/>CI/CD Pipeline]
+    %% 外部地图服务
+    AmapAPI["高德地图API"]
+    TencentAPI["腾讯地图API"]
 
-    %% =====================
-    %% 部署环境（Ubuntu Server / Docker）
-    %% =====================
-    subgraph Server[Ubuntu Server / Docker Host]
-        direction TB
+    %% CI/CD
+    Jenkins["Jenkins CI/CD Server"]
 
-        Nginx[Nginx<br/>静态资源服务器<br/>反向代理]
+    %% 服务器
+    subgraph Server["Ubuntu Server / Docker Host"]
+        Nginx["Nginx 静态资源与反向代理"]
 
-        subgraph BackendPod[后端容器]
-            Backend[Go Gin Backend Service<br/>GORM + Business Logic]
+        subgraph BackendPod["后端容器"]
+            Backend["Gin 后端服务 (GORM)"]
         end
 
-        subgraph DBPod[数据库容器]
-            DB[(MySQL / PostgreSQL<br/>车辆 / 订单 / 路线 数据库)]
+        subgraph DBPod["数据库容器"]
+            DB["MySQL 数据库"]
         end
     end
 
-    %% =====================
-    %% 前端 Web 客户端
-    %% =====================
-    Browser[Web 前端（Vue）<br/>车辆调度可视化界面]
+    %% 前端
+    Browser["前端 Web 页面 (Vue)"]
 
-    %% =====================
-    %% 通信关系
-    %% =====================
+    %% 通信
+    Jenkins -->|"构建镜像并触发部署"| Server
 
-    %% CI/CD
-    Jenkins -->|构建/推送镜像| Server
-    Jenkins -->|触发部署脚本| Backend
+    Browser -->|"HTTP/HTTPS"| Nginx
+    Nginx -->|"REST API / WS"| Backend
 
-    %% 前端访问
-    Browser -->|HTTP/HTTPS| Nginx
-    Nginx -->|REST API / WebSocket| Backend
+    Backend -->|"SQL 访问"| DB
 
-    %% 后端访问数据库
-    Backend -->|SQL / ORM| DB
+    Backend -->|"路线规划请求"| AmapAPI
+    Backend -->|"备用路线规划"| TencentAPI
 
-    %% 路径规划接口
-    Backend -->|GET/POST 路径规划| AmapAPI
-    Backend -->|可选路径规划| TencentAPI
-
-    %% 地图展示资源
-    Browser -->|地图 SDK 资源加载| AmapAPI
+    Browser -->|"加载地图SDK"| AmapAPI
 ```
-
