@@ -38,38 +38,29 @@ flowchart LR
     Browser -->|"加载地图SDK"| AmapAPI
 ```
 
-```plantuml
-@startuml
-title FleetSim 部署图
+```mermaid
+flowchart TD
 
-node "开发者浏览器" as Browser {
-}
+    A[开发者提交代码到 GitHub main 分支] --> B[GitHub Webhook 触发 Jenkins]
 
-node "Jenkins CI/CD Server" as Jenkins {
-}
+    B --> C[Jenkins 拉取代码]
+    C --> D[构建 Docker 镜像]
+    D --> E[推送镜像到仓库]
 
-node "高德地图 API" as Amap
-node "腾讯地图 API" as Tencent
+    E --> F[Jenkins SSH 登录服务器]
+    F --> G[停止旧容器并清理]
+    G --> H[拉取最新镜像]
 
-node "Ubuntu Server (Docker Host)" as Server {
-    node "Nginx\n(静态资源 + 反向代理)" as Nginx
+    H --> I[启动 Backend 容器]
+    H --> J[启动 Nginx 容器]
+    J --> K[更新静态资源]
 
-    node "Backend Container" as BackendPod {
-        component "Gin Backend\n(GORM + 业务逻辑)" as Backend
-    }
+    I --> L[Backend 连接 MySQL]
+    J --> M[Nginx 提供前端服务]
 
-    node "DB Container" as DBPod {
-        database "MySQL 数据库" as DB
-    }
-}
+    L --> N[服务可用]
+    M --> N[服务可用]
 
-Browser --> Nginx : HTTP/HTTPS
-Nginx --> Backend : REST API / WS
-Backend --> DB : SQL
-
-Backend --> Amap : 路线规划 API
-Backend --> Tencent : 备用路线 API
-
-Jenkins --> Server : 镜像部署 / 启动容器
-@enduml
+    N[部署完成 FleetSim 运行成功]
 ```
+
